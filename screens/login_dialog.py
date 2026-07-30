@@ -3,9 +3,9 @@ from PySide6.QtWidgets import (
     QStackedWidget, QWidget,
 )
 
-import api_client
-from state import state
-from widgets import chip_row
+from core import api_client
+from core.state import state
+from core.widgets import chip_row
 
 GENDERS = ["남성", "여성"]
 AGE_GROUPS = ["10대", "20대", "30대", "40대 이상"]

@@ -3,7 +3,8 @@
 서버가 뜨면 별도 코드 수정 없이 실제 응답을 그대로 쓰게 된다.
 """
 import requests
-import mock_data
+
+from . import mock_data
 
 BASE_URL = "http://127.0.0.1:8000"
 TIMEOUT = 2

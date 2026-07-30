@@ -3,8 +3,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Signal
 
-from state import state
-from widgets import section_label
+from core.state import state
+from core.widgets import section_label
 
 CATEGORIES = ["스킨", "로션", "선크림", "폼클렌징"]
 INITIALS = {"스킨": "스", "로션": "로", "선크림": "선", "폼클렌징": "폼"}

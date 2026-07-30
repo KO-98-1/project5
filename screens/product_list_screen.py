@@ -3,9 +3,9 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Signal, Qt
 
-import api_client
-from state import state
-from widgets import chip, thumb_label
+from core import api_client
+from core.state import state
+from core.widgets import chip, thumb_label
 
 SORT_OPTIONS = ["가격 높은순", "가격 낮은순", "판매 많은순", "판매 적은순"]
 

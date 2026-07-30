@@ -10,7 +10,9 @@ from screens.product_detail_screen import ProductDetailScreen
 from screens.myinfo_screen import MyInfoScreen
 from screens.login_dialog import LoginDialog
 
-FONT_DIR = Path(__file__).parent / "assets" / "fonts"
+BASE_DIR = Path(__file__).parent
+FONT_DIR = BASE_DIR / "resources" / "fonts"
+QSS_PATH = BASE_DIR / "resources" / "style.qss"
 
 
 def load_bundled_fonts():
@@ -75,7 +77,7 @@ class MainWindow(QMainWindow):
 def main():
     app = QApplication(sys.argv)
     load_bundled_fonts()
-    with open("style.qss", encoding="utf-8") as f:
+    with open(QSS_PATH, encoding="utf-8") as f:
         app.setStyleSheet(f.read())
 
     window = MainWindow()

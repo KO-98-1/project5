@@ -3,9 +3,9 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Signal, Qt
 
-import api_client
-from state import state
-from widgets import thumb_label, section_label, card_frame
+from core import api_client
+from core.state import state
+from core.widgets import thumb_label, section_label, card_frame
 
 
 class ProductDetailScreen(QWidget):

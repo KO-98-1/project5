@@ -3,9 +3,9 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Signal
 
-import api_client
-from state import state
-from widgets import card_frame, section_label, tag_label, chip_row
+from core import api_client
+from core.state import state
+from core.widgets import card_frame, section_label, tag_label, chip_row
 
 GENDERS = ["남성", "여성"]
 AGE_GROUPS = ["10대", "20대", "30대", "40대 이상"]
@@ -167,7 +167,7 @@ class MyInfoScreen(QWidget):
         self.stack.setCurrentIndex(0)
 
     def _favorite_card(self, product):
-        from widgets import thumb_label
+        from core.widgets import thumb_label
         card = card_frame("card")
         row = QHBoxLayout(card)
         row.addWidget(thumb_label(product["name"][0], size=44))
