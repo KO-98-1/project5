@@ -32,24 +32,19 @@ python main.py
 
 ```
 skinmatch/
-├── main.py               # 앱 진입점, 화면 전환, 폰트 로드
-├── core/                 # 공통 로직
-│   ├── state.py          # 로그인 상태 · 프로필 · 즐겨찾기
-│   ├── api_client.py     # FastAPI 호출 (실패 시 mock_data로 폴백)
-│   ├── mock_data.py      # 목업 카테고리/제품/분석결과
-│   └── widgets.py        # chip, card, tag 등 공통 위젯
-├── screens/              # 화면 단위 UI
-│   ├── home_screen.py
-│   ├── product_list_screen.py
-│   ├── product_detail_screen.py
-│   ├── myinfo_screen.py
-│   └── login_dialog.py
-├── resources/            # 스타일 · 폰트
-│   ├── style.qss
-│   └── fonts/
-└── docs/                 # 문서
-    ├── DESIGN.md         # 색상 · 폰트 · 금지 요소
-    └── PRODUCT.md        # 제품 개요
+├── main.py, core/, screens/, resources/, docs/   # 클라이언트 (기존 그대로, 김예지)
+│
+├── server/                # 신규 — 문정서
+│   ├── main.py             FastAPI 앱 + 라우터 뼈대
+│   ├── database.py         MariaDB 커넥션
+│   ├── models.py           ERD 그대로 SQLAlchemy 모델
+│   └── requirements.txt
+│
+└── rag/                    # 신규 — 고세석(+원상우 데이터)
+    ├── build_index.py       성분 지식 → Chroma 인덱싱
+    ├── retriever.py         매칭 스코어 계산
+    ├── data/                원상우가 만든 성분지식·제품카탈로그 JSON 넣는 곳
+    └── requirements.txt
 ```
 
 ## 팀 구성 및 역할
