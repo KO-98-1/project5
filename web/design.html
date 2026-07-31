@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>스킨매치 — 웹 디자인 소스 (PySide6 앱과 동일 스펙)</title>
+<style>
+  @font-face {
+    font-family: "Gowun Batang";
+    src: url("../resources/fonts/GowunBatang-Regular.ttf") format("truetype");
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: "Gowun Batang";
+    src: url("../resources/fonts/GowunBatang-Bold.ttf") format("truetype");
+    font-weight: 700;
+  }
+  @font-face {
+    font-family: "IBM Plex Sans KR";
+    src: url("../resources/fonts/IBMPlexSansKR-Regular.ttf") format("truetype");
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: "IBM Plex Sans KR";
+    src: url("../resources/fonts/IBMPlexSansKR-Medium.ttf") format("truetype");
+    font-weight: 500;
+  }
+  @font-face {
+    font-family: "IBM Plex Sans KR";
+    src: url("../resources/fonts/IBMPlexSansKR-Bold.ttf") format("truetype");
+    font-weight: 700;
+  }
+
+  :root{
+    --bg:#FBFAF6; --card:#F5F6EF; --ink:#21231F; --ink-soft:#6B6E60; --ink-faint:#9A9D8E;
+    --accent:#3F6657; --accent-ink:#F5F6F0; --accent-soft:#DCE6DF; --accent-soft-ink:#2C4A3E;
+    --warn:#B5622B; --warn-soft:#F3E3D3; --line:#E1E3D8; --line-strong:#C9CCC0;
+    --serif:"Gowun Batang", serif;
+    --sans:"IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --mono: ui-monospace, "SF Mono", Consolas, monospace;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:13px; }
+  .wrap{ max-width:980px; margin:0 auto; padding:2.5rem 1.5rem 4rem; display:flex; flex-direction:column; align-items:center; gap:1.5rem; }
+  .head{ text-align:center; display:flex; flex-direction:column; gap:0.4rem; max-width:56ch; }
+  .eyebrow{ font-family:var(--mono); font-size:0.72rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent); }
+  h1{ font-family:var(--serif); font-size:1.9rem; margin:0; font-weight:700; }
+  .head p{ margin:0; color:var(--ink-soft); font-size:0.92rem; }
+
+  .controls{ display:flex; flex-direction:column; align-items:center; gap:0.6rem; }
+  .switcher{ display:flex; flex-wrap:wrap; justify-content:center; gap:0.4rem; background:var(--card); padding:0.35rem; border-radius:999px; border:1px solid var(--line); }
+  .switcher button{ font-family:var(--sans); font-size:0.82rem; font-weight:500; padding:0.48rem 0.9rem; border-radius:999px; border:none; background:transparent; color:var(--ink-soft); cursor:pointer; }
+  .switcher button.active{ background:var(--accent); color:var(--accent-ink); }
+
+  .preview-state{ display:flex; align-items:center; gap:0.6rem; font-size:0.76rem; color:var(--ink-soft); }
+  .preview-state .toggle{ display:flex; background:var(--card); border-radius:999px; padding:2px; border:1px solid var(--line); }
+  .preview-state .toggle button{ font-size:0.76rem; font-weight:500; padding:0.35rem 0.75rem; border-radius:999px; border:none; background:transparent; color:var(--ink-soft); cursor:pointer; }
+  .preview-state .toggle button.active{ background:var(--ink); color:#fff; }
+
+  .phone{ width:min(400px, 92vw); background:var(--card); border-radius:32px; padding:12px; box-shadow:0 20px 50px -20px rgba(0,0,0,0.35); border:1px solid var(--line-strong); }
+  .phone-screen{ background:#fff; border-radius:22px; overflow:hidden; height:min(760px, 80vh); display:flex; flex-direction:column; position:relative; }
+  .statusbar{ display:flex; justify-content:space-between; align-items:center; padding:0.55rem 1rem 0.2rem; font-family:var(--mono); font-size:0.68rem; color:var(--ink-faint); flex-shrink:0; }
+  .screen-body{ flex:1; overflow-y:auto; padding:0.2rem 1rem 1.2rem; display:none; flex-direction:column; gap:1rem; }
+  .screen-body.active{ display:flex; }
+
+  .app-logo{ font-family:var(--serif); font-size:17px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:0.45rem; }
+  .brand-mark{ position:relative; width:24px; height:24px; border-radius:8px; background:var(--accent-soft); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .brand-mark svg.leaf{ width:14px; height:14px; }
+  .brand-mark svg.leaf path{ fill:var(--accent); }
+  .brand-mark .badge{ position:absolute; bottom:-3px; right:-3px; width:11px; height:11px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; }
+  .brand-mark .badge svg{ width:7px; height:7px; }
+  .brand-mark .badge svg path{ fill:none; stroke:var(--accent-ink); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+
+  .profile-bar{ display:flex; justify-content:space-between; align-items:center; gap:0.6rem; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:0.8rem 0.9rem; }
+  .profile-bar .headline{ font-family:var(--serif); font-size:15px; font-weight:700; color:var(--ink); display:block; }
+  .profile-bar .sub{ font-size:12px; color:var(--ink-soft); display:block; }
+  .btn-mini{ background:var(--accent); color:var(--accent-ink); border:none; border-radius:8px; padding:0.5rem 0.85rem; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .edit-link{ font-size:12px; color:var(--accent); font-weight:700; cursor:pointer; background:none; border:none; padding:0; white-space:nowrap; }
+
+  body:not(.logged-in) .only-logged-in{ display:none !important; }
+  body.logged-in .only-guest{ display:none !important; }
+
+  .cat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:0.8rem; }
+  .cat-card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:1rem 0.9rem; display:flex; flex-direction:column; gap:0.6rem; cursor:pointer; }
+  .cat-icon{ width:38px; height:38px; border-radius:10px; background:var(--accent-soft); color:var(--accent-soft-ink); display:flex; align-items:center; justify-content:center; font-weight:700; font-family:var(--serif); }
+  .cat-card span.name{ font-size:14px; font-weight:600; color:var(--ink); }
+  .section-label{ font-family:var(--mono); font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink-soft); }
+
+  .sort-row{ display:flex; flex-wrap:wrap; gap:0.45rem; }
+  .sort-tab{ font-size:12px; padding:6px 14px; border-radius:14px; border:1px solid var(--line-strong); background:var(--card); color:var(--ink-soft); cursor:pointer; white-space:nowrap; }
+  .sort-tab.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  /* 제품 카드 — 실제 PySide 앱과 동일 치수(96px min-height, 72px 썸네일, 16px 패딩) */
+  .product-card{ display:flex; gap:16px; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--card); cursor:pointer; align-items:center; min-height:96px; }
+  .thumb{ width:72px; height:72px; border-radius:10px; flex-shrink:0; background:var(--accent-soft); color:var(--accent-soft-ink); display:flex; align-items:center; justify-content:center; font-family:var(--serif); font-weight:700; font-size:22px; }
+  .p-info{ flex:1; display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .p-brand{ font-size:12px; color:var(--ink-faint); }
+  .p-name{ font-size:16px; font-weight:600; color:var(--ink); }
+  .p-price{ font-size:16px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+
+  .cat-header{ display:flex; align-items:center; justify-content:space-between; }
+  .cat-header h2{ font-family:var(--serif); font-size:15px; font-weight:700; margin:0; }
+  .back{ font-size:12px; color:var(--ink-soft); cursor:pointer; background:none; border:none; padding:0; }
+
+  .hero-thumb{ width:100%; height:170px; border-radius:14px; background:var(--accent-soft); color:var(--accent-soft-ink); display:flex; align-items:center; justify-content:center; font-family:var(--serif); font-size:2.2rem; font-weight:700; }
+  .detail-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:0.6rem; }
+  .detail-head h2{ font-family:var(--serif); font-size:15px; font-weight:700; margin:0 0 0.2rem; color:var(--ink); }
+  .detail-head .brand{ font-size:12px; color:var(--ink-faint); }
+  .detail-head .price{ font-size:16px; font-weight:700; margin-top:0.4rem; }
+  .heart-btn{ width:36px; height:36px; border-radius:18px; border:1px solid var(--line-strong); background:var(--card); color:var(--ink-soft); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+  .heart-btn svg path{ fill:none; stroke:currentColor; stroke-width:1.8; }
+  .heart-btn.favorited{ border-color:var(--warn); color:var(--warn); }
+  .heart-btn.favorited svg path{ fill:var(--warn); stroke:var(--warn); }
+
+  .score-block{ display:flex; align-items:center; gap:0.9rem; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:0.9rem 1rem; }
+  .score-ring{ width:52px; height:52px; border-radius:28px; border:4px solid var(--accent); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-family:var(--mono); font-weight:700; font-size:14px; }
+  .score-block .label{ font-size:12px; color:var(--ink-soft); }
+  .score-block .concern{ font-family:var(--serif); font-size:15px; font-weight:700; color:var(--ink); }
+
+  .login-prompt{ background:var(--accent-soft); border:1px solid var(--accent); border-radius:14px; padding:1rem; display:flex; flex-direction:column; gap:0.7rem; align-items:flex-start; }
+  .login-prompt p{ margin:0; font-size:13px; color:var(--accent-soft-ink); font-weight:600; }
+
+  .ingredient-row{ position:relative; display:flex; align-items:center; justify-content:space-between; gap:0.6rem; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:10px; font-size:13px; }
+  .ingredient-row .name{ color:var(--ink); font-weight:600; }
+  .ingredient-row .reason{ font-size:11px; color:var(--accent); }
+  .ingredient-row .evi{ font-family:var(--mono); font-size:11px; color:var(--ink-faint); cursor:help; border-bottom:1px dotted var(--ink-faint); }
+  .ingredient-row .evi:hover::after{ content:attr(data-full); position:absolute; right:0; bottom:120%; background:var(--ink); color:#fff; font-family:var(--mono); font-size:11px; padding:6px 8px; border-radius:6px; white-space:nowrap; z-index:5; }
+
+  .caution{ background:var(--warn-soft); border-left:3px solid var(--warn); border-radius:8px; padding:10px 12px; font-size:12px; color:var(--ink); }
+  .all-ing{ font-size:12px; color:var(--ink-faint); line-height:1.7; }
+  .cta{ display:none; } /* 장바구니 없음 — 스코프 제외 */
+
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{ font-size:12px; color:var(--ink-soft); font-weight:600; }
+  .field .hint{ font-size:10px; color:var(--ink-faint); font-weight:400; }
+  .field input{ border:1px solid var(--line-strong); border-radius:10px; padding:10px 12px; font-size:13px; background:var(--card); color:var(--ink); font-family:var(--sans); }
+  .btn-primary{ background:var(--accent); color:var(--accent-ink); border:none; border-radius:10px; padding:12px 16px; font-size:13px; font-weight:700; cursor:pointer; }
+  .btn-outline{ background:transparent; color:var(--ink-soft); border:1px solid var(--line-strong); border-radius:10px; padding:12px 16px; font-size:13px; font-weight:700; cursor:pointer; }
+  .chip-group{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip-toggle{ font-size:12px; padding:6px 14px; border-radius:14px; border:1px solid var(--line-strong); background:var(--card); color:var(--ink-soft); cursor:pointer; }
+  .chip-toggle.selected{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent-soft-ink); font-weight:600; }
+
+  .myinfo-card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:1rem; display:flex; flex-direction:column; gap:0.7rem; }
+  .tag-row{ display:flex; flex-wrap:wrap; gap:6px; }
+  .tag{ font-size:11px; padding:4px 10px; border-radius:10px; background:var(--accent-soft); color:var(--accent-soft-ink); }
+
+  .modal-overlay{ position:absolute; inset:0; background:rgba(20,20,16,0.5); display:none; align-items:center; justify-content:center; padding:1.1rem; z-index:30; }
+  .modal-overlay.open{ display:flex; }
+  .modal-card{ background:#fff; border-radius:20px; padding:1.3rem; width:100%; max-height:92%; overflow-y:auto; display:flex; flex-direction:column; gap:1rem; position:relative; border:1px solid var(--line); }
+  .modal-close{ position:absolute; top:0.7rem; right:0.8rem; background:none; border:none; font-size:1.2rem; color:var(--ink-soft); cursor:pointer; }
+  .segment{ display:flex; background:var(--card); border-radius:10px; padding:3px; border:1px solid var(--line); }
+  .segment button{ flex:1; border:none; background:transparent; padding:0.5rem 0; border-radius:8px; font-size:13px; font-weight:600; color:var(--ink-soft); cursor:pointer; font-family:var(--sans); }
+  .segment button.active{ background:#fff; color:var(--ink); }
+  .subview{ display:none; flex-direction:column; gap:1rem; }
+  .subview.active{ display:flex; }
+  .switch-line{ text-align:center; font-size:12px; color:var(--ink-soft); margin:0; }
+  .switch-line button{ background:none; border:none; color:var(--accent); font-weight:700; font-size:12px; cursor:pointer; padding:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <span class="eyebrow">스킨매치 · 웹 디자인 소스 (PySide6 앱과 동일 스펙)</span>
+    <h1>클로드 디자인 모드용 HTML/CSS</h1>
+    <p>지금 실제 앱(main.py, style.qss)에 적용된 치수·색·폰트를 그대로 옮겼어요. 여기서 값을 바꾸면 style.qss에도 같이 반영하면 됩니다. 폰트는 resources/fonts를 상대경로로 불러오니, 이 파일을 프로젝트 안(web/design.html)에 둔 채로 여세요.</p>
+  </div>
+
+  <div class="controls">
+    <div class="switcher">
+      <button class="active" data-screen="home">① 홈</button>
+      <button data-screen="list">② 제품 리스트</button>
+      <button data-screen="detail">③ 제품 상세</button>
+      <button data-screen="myinfo">④ 내 정보</button>
+    </div>
+    <div class="preview-state">
+      <span>미리보기 상태</span>
+      <div class="toggle">
+        <button id="guest-btn" class="active">비로그인</button>
+        <button id="login-btn">로그인</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="phone-screen" id="phone-screen">
+      <div class="statusbar"><span>9:41</span><span>●●●</span></div>
+
+      <div class="screen-body active" id="home">
+        <div class="app-logo">
+          <span class="brand-mark"><svg class="leaf" viewBox="0 0 24 24"><path d="M12 2C6 6 3 11 3 15a9 9 0 0018 0C21 11 18 6 12 2Z"/></svg><span class="badge"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span></span>
+          스킨매치
+        </div>
+        <div class="profile-bar">
+          <div class="only-guest">
+            <span class="headline">로그인하면 맞춤 추천을 받을 수 있어요</span>
+            <span class="sub">피부 고민에 맞는 성분 점수를 보여드려요</span>
+          </div>
+          <button class="btn-mini only-guest" onclick="openModal()">로그인 / 회원가입</button>
+          <div class="only-logged-in">
+            <span class="headline">30대 · 지성 피부</span>
+            <span class="sub">모공, 미백 고민 설정됨</span>
+          </div>
+          <button class="edit-link only-logged-in" data-goto-screen="myinfo">내 정보 ›</button>
+        </div>
+        <span class="section-label">카테고리</span>
+        <div class="cat-grid">
+          <div class="cat-card" data-cat="스킨"><div class="cat-icon">스</div><span class="name">스킨</span></div>
+          <div class="cat-card" data-cat="로션"><div class="cat-icon">로</div><span class="name">로션</span></div>
+          <div class="cat-card" data-cat="선크림"><div class="cat-icon">선</div><span class="name">선크림</span></div>
+          <div class="cat-card" data-cat="폼클렌징"><div class="cat-icon">폼</div><span class="name">폼클렌징</span></div>
+        </div>
+      </div>
+
+      <div class="screen-body" id="list">
+        <div class="cat-header">
+          <button class="back" data-goto-screen="home">‹ 홈</button>
+          <h2 id="list-title">스킨</h2><span></span>
+        </div>
+        <div class="sort-row">
+          <span class="sort-tab active">가격 높은순</span><span class="sort-tab">가격 낮은순</span>
+          <span class="sort-tab">판매 많은순</span><span class="sort-tab">판매 적은순</span>
+        </div>
+        <div class="product-card" data-goto-screen="detail">
+          <div class="thumb">리</div>
+          <div class="p-info"><span class="p-brand">브랜드B</span><span class="p-name">리페어 세럼</span><span class="p-price">28,000원</span></div>
+        </div>
+        <div class="product-card" data-goto-screen="detail">
+          <div class="thumb">모</div>
+          <div class="p-info"><span class="p-brand">브랜드A</span><span class="p-name">모공타이트 토너</span><span class="p-price">19,000원</span></div>
+        </div>
+        <div class="product-card" data-goto-screen="detail">
+          <div class="thumb">촉</div>
+          <div class="p-info"><span class="p-brand">브랜드C</span><span class="p-name">촉촉진정 로션</span><span class="p-price">32,000원</span></div>
+        </div>
+      </div>
+
+      <div class="screen-body" id="detail">
+        <button class="back" data-goto-screen="list">‹ 목록으로</button>
+        <div class="hero-thumb">리</div>
+        <div class="detail-head">
+          <div><div class="brand">브랜드B</div><h2>리페어 세럼</h2><div class="price">28,000원</div></div>
+          <button class="heart-btn" id="heart-btn" onclick="toggleFavorite()">
+            <svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 21s-6.5-4.35-9-8.28C1.1 9.77 2.1 6 5.6 5.2 8 4.6 10 6 12 8.3 14 6 16 4.6 18.4 5.2 21.9 6 22.9 9.77 21 12.72 18.5 16.65 12 21 12 21z"/></svg>
+          </button>
+        </div>
+        <div class="only-logged-in" style="display:flex; flex-direction:column; gap:1rem;">
+          <div class="score-block">
+            <div class="score-ring">91</div>
+            <div><div class="label">내 피부 고민 매칭 점수</div><div class="concern">지성 · 모공 · 미백 기준</div></div>
+          </div>
+          <div>
+            <span class="section-label">매칭된 좋은 성분</span>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+              <div class="ingredient-row"><div><div class="name">우엉뿌리추출물</div><div class="reason">모공 관리에 도움</div></div><span class="evi" data-full="PMID:29061803">근거 보기</span></div>
+              <div class="ingredient-row"><div><div class="name">나이아신아마이드</div><div class="reason">미백/톤 개선에 도움</div></div><span class="evi" data-full="DOI:10.3390/molecules26195746">근거 보기</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="only-guest login-prompt">
+          <p>로그인을 하면 나에게 맞는 점수를 알 수 있어요!</p>
+          <button class="btn-mini" onclick="openModal()">로그인 / 회원가입</button>
+        </div>
+        <div class="caution">⚠ 레티놀 함유 제품과 함께 사용 시 자극이 있을 수 있어요.</div>
+        <div><span class="section-label">전성분</span><p class="all-ing">정제수, 우엉뿌리추출물, 나이아신아마이드, 판테놀, 다이프로필렌글라이콜, 향료 …</p></div>
+      </div>
+
+      <div class="screen-body" id="myinfo">
+        <button class="back" data-goto-screen="home">‹ 홈</button>
+        <div class="app-logo" style="font-size:15px;">내 정보</div>
+        <div class="myinfo-card">
+          <span class="section-label">프로필</span>
+          <div class="tag-row">
+            <span class="tag">여성</span><span class="tag">30대</span><span class="tag">지성</span>
+            <span class="tag">모공</span><span class="tag">미백</span><span class="tag">스트레스</span>
+          </div>
+          <button class="edit-link" style="align-self:flex-start;">정보 수정하기 ›</button>
+        </div>
+        <div>
+          <span class="section-label">즐겨찾기</span>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;" id="fav-list">
+            <div class="product-card"><div class="thumb">모</div><div class="p-info"><span class="p-brand">브랜드A</span><span class="p-name">모공타이트 토너</span><span class="p-price">19,000원</span></div></div>
+            <div class="product-card" id="fav-repair" style="display:none;"><div class="thumb">리</div><div class="p-info"><span class="p-brand">브랜드B</span><span class="p-name">리페어 세럼</span><span class="p-price">28,000원</span></div></div>
+          </div>
+        </div>
+        <button class="btn-outline" onclick="logout()">로그아웃 하기</button>
+      </div>
+
+      <div class="modal-overlay" id="login-modal">
+        <div class="modal-card">
+          <button class="modal-close" onclick="closeModal()">×</button>
+          <div class="app-logo">
+            <span class="brand-mark"><svg class="leaf" viewBox="0 0 24 24"><path d="M12 2C6 6 3 11 3 15a9 9 0 0018 0C21 11 18 6 12 2Z"/></svg><span class="badge"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span></span>
+            스킨매치
+          </div>
+          <div class="segment"><button class="active" data-sub="login">로그인</button><button data-sub="signup">회원가입</button></div>
+          <div class="subview active" id="modal-login">
+            <div class="field"><label>이메일</label><input placeholder="you@example.com" /></div>
+            <div class="field"><label>비밀번호</label><input type="password" placeholder="••••••••" /></div>
+            <button class="btn-primary" onclick="loginAndClose()">로그인</button>
+            <p class="switch-line">계정이 없으신가요? <button data-goto-sub="signup">회원가입</button></p>
+          </div>
+          <div class="subview" id="modal-signup">
+            <div class="field"><label>이메일</label><input placeholder="you@example.com" /></div>
+            <div class="field"><label>비밀번호</label><input type="password" placeholder="••••••••" /></div>
+            <div class="field"><label>성별</label><div class="chip-group"><span class="chip-toggle">남성</span><span class="chip-toggle selected">여성</span></div></div>
+            <div class="field"><label>나이대</label><div class="chip-group"><span class="chip-toggle">10대</span><span class="chip-toggle">20대</span><span class="chip-toggle selected">30대</span><span class="chip-toggle">40대 이상</span></div></div>
+            <div class="field"><label>피부타입 (1개 선택)</label><div class="chip-group"><span class="chip-toggle">건성</span><span class="chip-toggle selected">지성</span><span class="chip-toggle">복합성</span><span class="chip-toggle">민감성</span></div></div>
+            <div class="field"><label>피부 고민 (여러 개 선택 가능)</label><div class="chip-group"><span class="chip-toggle selected">모공</span><span class="chip-toggle">여드름</span><span class="chip-toggle selected">미백</span><span class="chip-toggle">주름</span></div></div>
+            <div class="field"><label>외부요인 <span class="hint">(선택)</span></label><div class="chip-group"><span class="chip-toggle">계절적요인</span><span class="chip-toggle selected">스트레스</span><span class="chip-toggle">생활습관</span></div></div>
+            <button class="btn-primary" onclick="loginAndClose()">가입하고 시작하기</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  const switcherBtns = document.querySelectorAll('.switcher button');
+  const screens = document.querySelectorAll('.screen-body');
+  function goToScreen(name){
+    switcherBtns.forEach(b => b.classList.toggle('active', b.dataset.screen === name));
+    screens.forEach(s => s.classList.toggle('active', s.id === name));
+  }
+  switcherBtns.forEach(btn => btn.addEventListener('click', () => goToScreen(btn.dataset.screen)));
+  document.querySelectorAll('[data-goto-screen]').forEach(el => el.addEventListener('click', () => goToScreen(el.dataset.gotoScreen)));
+
+  document.querySelectorAll('.cat-card').forEach(card => card.addEventListener('click', () => {
+    document.getElementById('list-title').textContent = card.dataset.cat;
+    goToScreen('list');
+  }));
+
+  document.querySelectorAll('.sort-tab').forEach(tab => tab.addEventListener('click', () => {
+    tab.parentElement.querySelectorAll('.sort-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  }));
+
+  document.querySelectorAll('.chip-toggle').forEach(chip => chip.addEventListener('click', () => chip.classList.toggle('selected')));
+
+  const guestBtn = document.getElementById('guest-btn');
+  const loginBtn = document.getElementById('login-btn');
+  function setLoggedIn(state){
+    document.body.classList.toggle('logged-in', state);
+    guestBtn.classList.toggle('active', !state);
+    loginBtn.classList.toggle('active', state);
+  }
+  guestBtn.addEventListener('click', () => setLoggedIn(false));
+  loginBtn.addEventListener('click', () => setLoggedIn(true));
+  function logout(){ setLoggedIn(false); goToScreen('home'); }
+
+  const modal = document.getElementById('login-modal');
+  function openModal(){ modal.classList.add('open'); }
+  function closeModal(){ modal.classList.remove('open'); }
+  modal.addEventListener('click', e => { if(e.target === modal) closeModal(); });
+  function loginAndClose(){ setLoggedIn(true); closeModal(); }
+
+  const segBtns = document.querySelectorAll('.segment button');
+  document.querySelectorAll('#login-modal .subview').forEach(() => {});
+  function showSub(name){
+    segBtns.forEach(b => b.classList.toggle('active', b.dataset.sub === name));
+    document.querySelectorAll('#login-modal .subview').forEach(v => v.classList.toggle('active', v.id === 'modal-' + name));
+  }
+  segBtns.forEach(btn => btn.addEventListener('click', () => showSub(btn.dataset.sub)));
+  document.querySelectorAll('[data-goto-sub]').forEach(btn => btn.addEventListener('click', () => showSub(btn.dataset.gotoSub)));
+
+  const heartBtn = document.getElementById('heart-btn');
+  const favRepair = document.getElementById('fav-repair');
+  function toggleFavorite(){
+    const isFav = heartBtn.classList.toggle('favorited');
+    favRepair.style.display = isFav ? 'flex' : 'none';
+  }
+</script>
+</body>
+</html>
