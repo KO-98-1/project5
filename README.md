@@ -32,24 +32,19 @@ python main.py
 
 ```
 skinmatch/
-├── main.py               # 앱 진입점, 화면 전환, 폰트 로드
-├── core/                 # 공통 로직
-│   ├── state.py          # 로그인 상태 · 프로필 · 즐겨찾기
-│   ├── api_client.py     # FastAPI 호출 (실패 시 mock_data로 폴백)
-│   ├── mock_data.py      # 목업 카테고리/제품/분석결과
-│   └── widgets.py        # chip, card, tag 등 공통 위젯
-├── screens/              # 화면 단위 UI
-│   ├── home_screen.py
-│   ├── product_list_screen.py
-│   ├── product_detail_screen.py
-│   ├── myinfo_screen.py
-│   └── login_dialog.py
-├── resources/            # 스타일 · 폰트
-│   ├── style.qss
-│   └── fonts/
-└── docs/                 # 문서
-    ├── DESIGN.md         # 색상 · 폰트 · 금지 요소
-    └── PRODUCT.md        # 제품 개요
+├── main.py, core/, screens/, resources/, docs/   # 클라이언트 (기존 그대로, 김예지)
+│
+├── server/                # 신규 — 문정서
+│   ├── main.py             FastAPI 앱 + 라우터 뼈대
+│   ├── database.py         MariaDB 커넥션
+│   ├── models.py           ERD 그대로 SQLAlchemy 모델
+│   └── requirements.txt
+│
+└── rag/                    # 신규 — 고세석(+원상우 데이터)
+    ├── build_index.py       성분 지식 → Chroma 인덱싱
+    ├── retriever.py         매칭 스코어 계산
+    ├── data/                원상우가 만든 성분지식·제품카탈로그 JSON 넣는 곳
+    └── requirements.txt
 ```
 
 ## 팀 구성 및 역할
@@ -86,3 +81,18 @@ Python 3.12 · PySide6 · FastAPI · MariaDB · Chroma DB · Ollama
 | 8/4 (화) | 여유일 | 정확도 점검 마무리 | API 통합 | 점수뱃지 UI |
 | 8/5 (수) | 전체 통합 · 버그 픽스 (전원) | | | |
 | 8/6 (목) | 데모 리허설 · 발표자료 · 제출 (전원) | | | |
+
+## 순서 
+1. python main.py 실행 → 홈 화면 — 김예지
+2. 로그인/회원가입 팝업 제출 → /api/auth/* → MariaDB(users, skin_profiles) 조회/저장 — 김예지 → 문정서 (DB는 원상우가 만든 것)
+3. 카테고리 클릭 → /api/products → MariaDB(products) 조회 → 정렬된 리스트 응답 — 문정서 → 김예지
+4. 제품 클릭 → 제품 상세 → /api/products/{id}/analysis 요청 — 김예지 → 문정서
+5. 서버가 MariaDB에서 ①사용자 피부프로필 ②이 제품의 성분리스트 조회 — 문정서
+6. 서버가 고세석의 retriever.py 호출 (성분리스트+고민 전달) — 문정서 → 고세석
+7.[임베딩 단계] 제품의 성분명들을 Ollama 임베딩 모델(nomic-embed-text 등)로 벡터화 — 고세석
+8.[검색 단계] 그 벡터로 Chroma에서 유사도 검색 — 미리 저장해둔 "성분 효능 지식" 벡터들과 비교, concern_type 필터 + 유사도 0.75 이상만 채택 — 고세석
+9[점수 계산] 매칭된 성분들로 점수 공식 적용 (기본50 + 긍정기여 − 주의감점) — 고세석
+10[LLM 생성 단계] 8번에서 검색된 근거 문서(성분 설명 텍스트)만 컨텍스트로 넘겨서, Ollama LLM(생성 모델, 임베딩 모델과는 별개)이 "왜 이 성분이 도움되는지" 한두 줄 자연어 설명을 생성
+ — 이때 프롬프트로 "검색된 문맥 밖의 내용은 말하지 마라"고 제한해서 근거 없는 소리 못 하게 막음 — 고세석
+11.점수 + 매칭성분 + 생성된 설명 + 근거(PMID/DOI)를 서버가 받아서 MariaDB(analysis_results)에 저장 — 문정서
+12. 최종 응답을 클라이언트가 받아서 점수 링·성분 리스트·설명 문구 렌더링 — 김예지
