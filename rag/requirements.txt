@@ -1,0 +1,6 @@
+# rag/retriever.py 는 서버 분석 API를 부르는 클라이언트다.
+#
+# chromadb / numpy / pymysql 이 빠졌다 - MySQL·Chroma 접속은 이제 서버가 한다
+# (../skinmatch-backend/requirements.txt 참고).
+requests
+python-dotenv

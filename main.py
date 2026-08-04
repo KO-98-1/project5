@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtGui import QFontDatabase
-from PySide6.QtWidgets import QApplication, QMainWindow, QStackedWidget
+from PySide6.QtWidgets import QMainWindow, QStackedWidget
 
 from screens.home_screen import HomeScreen
 from screens.product_list_screen import ProductListScreen
@@ -74,16 +74,22 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(self.myinfo)
 
 
-def main():
-    app = QApplication(sys.argv)
-    load_bundled_fonts()
-    with open(QSS_PATH, encoding="utf-8") as f:
-        app.setStyleSheet(f.read())
-
-    window = MainWindow()
-    window.show()
-    sys.exit(app.exec())
-
+# 이 파일은 UI 조립 모듈이다 - 직접 실행하는 진입점이 아니다.
+#
+# glue/run.py 가 여기서 load_bundled_fonts() / QSS_PATH / MainWindow 를 가져다
+# 쓴다. 그래서 이 파일을 지우면 정식 진입점이 죽는다.
+#
+# 예전에는 이 아래에 QApplication 을 직접 띄우는 main() 이 있었는데 삭제했다.
+# 그 경로로 실행하면 glue/bootstrap.py 의 patch_login()/patch_signup() 을 거치지
+# 않아서, 원본 화면 코드가 서버 응답을 무시하고 통과시키는 문제가 그대로 남았다
+# (틀린 비밀번호로도 로그인되고, 가짜 토큰이라 이후 점수 조회는 전부 401).
+# 자세한 배경은 glue/README.md 와 docs/ARCHITECTURE.md 참고.
 
 if __name__ == "__main__":
-    main()
+    sys.exit(
+        "이 파일은 직접 실행하지 않습니다 (UI 조립 모듈).\n"
+        "정식 진입점을 쓰세요:\n"
+        "    python -m glue.run\n"
+        "서버가 다른 PC에 있으면:\n"
+        "    SKINMATCH_API_BASE=http://<서버IP>:8000 python -m glue.run"
+    )

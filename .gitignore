@@ -1,6 +1,22 @@
 venv/
+.venv/
 __pycache__/
 *.pyc
 .claude/
 .impeccable/
 skills-lock.json
+
+# 로컬 DB 산출물 - chroma_db는 sqlite 파일이 GitHub 100MB 제한을 넘고,
+# DB 덤프(.sql)는 실 데이터라 git으로 올리지 않는다.
+chroma_db/*
+!chroma_db/README.md
+*.sql
+
+# db_dump/ 는 삭제했다(2026-08-03). 다시 스냅샷을 뜨는 사람이 실수로
+# 커밋하지 않도록 무시 규칙만 남겨 둔다.
+db_dump/
+
+# 사내망 IP·DB 비밀번호 등 실제 접속 정보 - .env.example 만 커밋한다
+.env
+.env.*
+!.env.example

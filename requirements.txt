@@ -1,2 +1,7 @@
+# 클라이언트(PySide6 앱) 의존성.
+#
+# 서버가 MySQL·Chroma·Ollama 를 맡으므로 클라이언트에는 DB 드라이버도,
+# chromadb 도, bcrypt 도 필요 없다. HTTP 클라이언트 하나면 된다.
 PySide6
 requests
+python-dotenv
