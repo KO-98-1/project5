@@ -27,7 +27,7 @@ import argparse
 
 from core import api_client
 
-HOME_CATEGORIES = ["스킨", "로션", "선크림", "폼클렌징"]
+from core.categories import CATEGORIES as HOME_CATEGORIES  # 홈 화면과 같은 목록을 쓴다
 SORT_OPTIONS = ["가격 높은순", "가격 낮은순", "판매 많은순", "판매 적은순"]
 
 FAILED = []
@@ -75,7 +75,8 @@ def main():
     categories = api_client.get_categories()
     names = [c["name"] for c in categories]
     check("카테고리 있음", bool(categories), f"{len(categories)}개")
-    check("홈 화면 4종과 표기 일치", set(names) <= set(HOME_CATEGORIES), f"서버={names}")
+    check(f"홈 화면 {len(HOME_CATEGORIES)}종과 표기 일치",
+          set(names) <= set(HOME_CATEGORIES), f"서버={names}")
 
     print("\n[3] 제품 목록 (화면이 보내는 한글 파라미터 그대로)")
     total_seen = 0
