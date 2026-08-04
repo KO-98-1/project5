@@ -24,7 +24,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("스킨매치")
-        self.resize(480, 800)
+        self.resize(1200, 800)
 
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
