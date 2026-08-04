@@ -24,7 +24,14 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("스킨매치")
-        self.resize(1200, 800)
+        # 모바일 비율 고정. 긴 텍스트는 가로로 늘리지 말고 세로 스크롤로 처리한다
+        # (상세 화면의 근거·성분 라벨은 word wrap + QScrollArea 로 받는다).
+        #
+        # 30c871f 가 1200 으로 넓혀 둔 것을 되돌린다. 그 커밋은 근거 사항·매칭
+        # 성분 문구가 가로로 잘리고 하트 버튼이 밀려나는 증상을 창을 넓혀
+        # 가렸던 것인데, 이번에 상세 화면이 줄바꿈 + 세로 스크롤로 바뀌면서
+        # 원인 자체가 없어졌다.
+        self.setFixedSize(480, 800)
 
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)

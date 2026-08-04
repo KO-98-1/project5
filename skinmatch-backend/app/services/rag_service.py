@@ -38,8 +38,14 @@ BASE_SCORE = 50.0
 POSITIVE_WEIGHT = 40.0
 CAUTION_WEIGHT = 30.0
 
-# 화면 폭이 좁아서(480px) 원문을 그대로 넣으면 카드가 늘어난다. 잘라서 보내고,
-# 원문은 reason_full 로 같이 보낸다(문장 생성 프롬프트는 원문을 쓴다).
+# 잘라 보내는 reason/evidence 는 이제 호환용이다.
+#
+# 원래는 화면 폭이 좁아서(480px) 원문을 그대로 넣으면 카드가 늘어난다는 이유로
+# 여기서 '…' 로 잘랐다. 그런데 클라이언트 상세 화면이 word wrap + 세로 스크롤로
+# 바뀌어서 폭 걱정이 없어졌고, 잘린 문장만 보이는 게 오히려 문제가 됐다.
+# 그래서 원문을 reason_full/evidence_full 로 같이 보내고 화면은 그쪽을 먼저 쓴다
+# (문장 생성 프롬프트도 원문을 쓴다). 잘린 필드는 구버전 클라이언트와
+# analysis_results 에 이미 쌓인 기록의 모양을 유지하려고 남겨 둔다.
 REASON_LIMIT = 70
 EVIDENCE_LIMIT = 40
 
@@ -164,6 +170,7 @@ def compute_score(db: Session, product_id: str, concerns: list[str]) -> dict:
                 "reason": shorten(description, REASON_LIMIT),
                 "reason_full": " ".join(str(description or "").split()),
                 "evidence": shorten(source_title, EVIDENCE_LIMIT),
+                "evidence_full": " ".join(str(source_title or "").split()),
             }
             (positive if polarity == "positive" else caution).append(item)
 

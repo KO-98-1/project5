@@ -128,12 +128,11 @@ def attach_async_reason(detail_screen):
     다시 열면 product_id 는 같지만 이전 요청의 응답이 뒤늦게 도착해 최신 화면을
     덮어쓸 수 있기 때문이다.
     """
-    from PySide6.QtWidgets import QLabel
+    from core.widgets import wrap_label
 
     signals = _Signals()
-    reason_label = QLabel()
-    reason_label.setObjectName("loginPromptText")  # 기존 QSS 의 본문 스타일 재사용
-    reason_label.setWordWrap(True)
+    # 기존 QSS 의 본문 스타일 재사용. wrap_label 이라 480 폭 안에서 접힌다.
+    reason_label = wrap_label("", "loginPromptText")
     reason_label.setVisible(False)
 
     layout = detail_screen.layout

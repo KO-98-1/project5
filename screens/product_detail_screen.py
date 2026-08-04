@@ -5,7 +5,7 @@ from PySide6.QtCore import Signal, Qt
 
 from core import api_client
 from core.state import state
-from core.widgets import thumb_label, section_label, card_frame
+from core.widgets import thumb_label, section_label, card_frame, wrap_label
 
 
 class ProductDetailScreen(QWidget):
@@ -26,6 +26,10 @@ class ProductDetailScreen(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        # 창 폭이 480 으로 고정이라 가로 스크롤은 쓰지 않는다. 긴 문구는 전부
+        # word wrap 으로 접고, 넘치는 만큼은 세로로만 스크롤한다.
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         outer.addWidget(scroll)
 
         body = QWidget()
@@ -38,23 +42,21 @@ class ProductDetailScreen(QWidget):
 
         head_row = QHBoxLayout()
         name_col = QVBoxLayout()
-        self.brand_label = QLabel()
-        self.brand_label.setObjectName("brandLabel")
-        self.name_label = QLabel()
-        self.name_label.setObjectName("headline")
+        self.brand_label = wrap_label("", "brandLabel")
+        self.name_label = wrap_label("", "headline")
         self.price_label = QLabel()
         self.price_label.setObjectName("priceLabel")
         name_col.addWidget(self.brand_label)
         name_col.addWidget(self.name_label)
         name_col.addWidget(self.price_label)
-        head_row.addLayout(name_col)
-        head_row.addStretch()
+        # 이름 칸이 남는 폭을 먹고, 하트는 그 오른쪽 고정 자리(36px)에 붙는다.
+        head_row.addLayout(name_col, 1)
 
         self.heart_btn = QPushButton("♥")
         self.heart_btn.setObjectName("heartBtn")
         self.heart_btn.setCheckable(True)
         self.heart_btn.clicked.connect(self._on_heart_toggled)
-        head_row.addWidget(self.heart_btn)
+        head_row.addWidget(self.heart_btn, 0, Qt.AlignTop)
         self.layout.addLayout(head_row)
 
         self.score_block = self._build_score_block()
@@ -71,9 +73,7 @@ class ProductDetailScreen(QWidget):
         self.layout.addWidget(self.caution_frame)
 
         self.layout.addWidget(section_label("전성분"))
-        self.all_ing_label = QLabel()
-        self.all_ing_label.setObjectName("allIngText")
-        self.all_ing_label.setWordWrap(True)
+        self.all_ing_label = wrap_label("", "allIngText")
         self.layout.addWidget(self.all_ing_label)
 
         self.layout.addStretch()
@@ -88,12 +88,10 @@ class ProductDetailScreen(QWidget):
         col = QVBoxLayout()
         lbl = QLabel("내 피부 고민 매칭 점수")
         lbl.setObjectName("subLabel")
-        self.concern_summary_label = QLabel()
-        self.concern_summary_label.setObjectName("headline")
+        self.concern_summary_label = wrap_label("", "headline")
         col.addWidget(lbl)
         col.addWidget(self.concern_summary_label)
-        row.addLayout(col)
-        row.addStretch()
+        row.addLayout(col, 1)
         return frame
 
     def _build_login_prompt(self):
@@ -113,27 +111,39 @@ class ProductDetailScreen(QWidget):
         frame = QFrame()
         frame.setObjectName("caution")
         col = QVBoxLayout(frame)
-        self.caution_label = QLabel()
-        self.caution_label.setObjectName("cautionText")
-        self.caution_label.setWordWrap(True)
+        self.caution_label = wrap_label("", "cautionText")
         col.addWidget(self.caution_label)
         return frame
 
     def _ingredient_row(self, item):
+        """성분 카드 한 장.
+
+        예전에는 이름/이유 칸과 근거 사항을 QHBoxLayout 으로 좌우에 놨었다.
+        근거 문구가 길어지면 행의 최소 폭이 그만큼 커지고, 같은 세로 레이아웃에
+        들어 있는 head_row 까지 덩달아 늘어나 하트 버튼이 화면 밖으로 밀려났다.
+        이제는 세로로 쌓고 전부 word wrap 을 켠다 - 폭은 480 안에 갇히고
+        길이는 세로 스크롤이 받는다.
+
+        reason/evidence 대신 reason_full/evidence_full 을 먼저 본다. 서버는
+        좁은 화면을 배려한다고 reason 을 70자에서 '…' 로 잘라 보내는데(구버전
+        서버는 evidence 도 40자에서 자른다), 이제 이 카드가 알아서 줄바꿈하므로
+        잘린 문장을 보여 줄 이유가 없다. *_full 이 없는 응답(구버전 서버·mock)
+        이면 잘린 쪽으로 폴백한다.
+        """
         row = card_frame("ingredientRow")
-        layout = QHBoxLayout(row)
-        col = QVBoxLayout()
-        name = QLabel(item["name"])
-        name.setObjectName("nameLabel")
-        reason = QLabel(item["reason"])
-        reason.setObjectName("subLabel")
-        col.addWidget(name)
-        col.addWidget(reason)
-        layout.addLayout(col)
-        layout.addStretch()
-        evi = QLabel(item.get("evidence", ""))
-        evi.setObjectName("allIngText")
-        layout.addWidget(evi)
+        col = QVBoxLayout(row)
+        col.setSpacing(4)
+
+        col.addWidget(wrap_label(item["name"], "nameLabel"))
+        col.addWidget(wrap_label(item.get("reason_full") or item.get("reason", ""), "subLabel"))
+
+        evidence = item.get("evidence_full") or item.get("evidence", "")
+        if evidence:
+            # 줄바꿈 지점이 없는 긴 식별자(DOI/URL)도 폭을 밀지 못한다.
+            evi = wrap_label(f"근거 사항: {evidence}", "allIngText")
+            evi.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            col.addWidget(evi)
+
         return row
 
     def _on_heart_toggled(self, checked):

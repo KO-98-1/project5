@@ -24,6 +24,24 @@ def section_label(text):
     return lbl
 
 
+def wrap_label(text="", object_name="subLabel"):
+    """폭을 밀지 않는 본문 라벨.
+
+    창이 480 고정이라 긴 문구(근거 사항·매칭 성분 설명 등)가 가로로 넘치면
+    같은 레이아웃에 있는 버튼까지 화면 밖으로 밀린다. word wrap 을 켜고
+    최소 폭을 1px 로 낮춰(=minimumSizeHint 무시) 항상 부모 폭에 맞춰 접히게
+    하고, heightForWidth 를 켜서 접힌 만큼 세로를 차지하게 한다.
+    """
+    lbl = QLabel(text)
+    lbl.setObjectName(object_name)
+    lbl.setWordWrap(True)
+    lbl.setMinimumWidth(1)
+    policy = lbl.sizePolicy()
+    policy.setHeightForWidth(True)
+    lbl.setSizePolicy(policy)
+    return lbl
+
+
 def thumb_label(letter, size=56):
     lbl = QLabel(letter)
     lbl.setObjectName("thumb")
