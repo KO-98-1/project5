@@ -116,13 +116,19 @@ def get_product_detail(product_id):
 # ---------------------------------------------------------------------------
 
 def _unavailable_analysis(note):
-    """가짜 점수를 만들어 내지 않고, 왜 점수가 없는지 화면에 알린다."""
+    """가짜 점수를 만들어 내지 않고, 왜 점수가 없는지 화면에 알린다.
+
+    available=False 는 호출부가 '서버가 준 결과' 와 '못 받아서 만든 결과' 를
+    구분하기 위한 표시다. 화면은 이 키를 읽지 않지만, 이게 없으면 스모크
+    테스트가 요청 실패를 통과로 착각한다(필수 키가 다 들어 있으므로).
+    """
     return {
         "score": 0,
         "concern_summary": "분석 불가",
         "positive_ingredients": [],
         "caution_ingredients": [],
         "caution_note": note,
+        "available": False,
     }
 
 
@@ -167,6 +173,31 @@ def get_favorites(favorite_ids, token=None):
     if error or not data:
         return []
     return data.get("products", [])
+
+
+def sync_favorite_ids(token=None):
+    """서버의 즐겨찾기 목록으로 state.favorite_ids 를 맞춘다.
+
+    로컬 집합이 서버와 어긋나면 상세 화면의 하트가 반대로 표시되고, 토글이
+    의도와 반대로 동작한다(서버 쪽은 있으면 삭제하는 토글이다). 로그인·가입
+    직후와 즐겨찾기 목록을 볼 때 이 함수로 맞춘다.
+
+    성공하면 서버가 준 제품 목록을, 못 받으면 None 을 돌려준다. 호출부가 이
+    목록을 그대로 화면에 쓸 수 있어서 같은 엔드포인트를 두 번 부르지 않아도 된다.
+
+    실패했을 때 아무것도 바꾸지 않는 것이 중요하다 - 서버가 잠깐 안 되는 동안
+    이미 알고 있던 즐겨찾기를 지우면 하트가 또 어긋난다.
+    """
+    from .state import state
+
+    if not token:
+        return None
+    data, error = _get("/api/users/me/favorites", token=token)
+    if error or not data:
+        return None
+    products = data.get("products", [])
+    state.favorite_ids = {p["product_id"] for p in products if p.get("product_id")}
+    return products
 
 
 # ---------------------------------------------------------------------------

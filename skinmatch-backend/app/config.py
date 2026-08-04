@@ -17,6 +17,7 @@ MySQL·Chroma·Ollama 접속 정보를 전부 여기로 모은다. 예전에는 
 from __future__ import annotations
 
 import os
+import secrets
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -25,6 +26,10 @@ from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BACKEND_DIR.parent
+
+# 예전에 코드에 박혀 있던 JWT 기본값. .env 에 이 값이 그대로 남아 있으면
+# 설정되지 않은 것으로 취급한다(아래 load_settings 주석 참고).
+_DEV_JWT_SECRET = "skinmatch-dev-only-change-me"
 
 for _candidate in (BACKEND_DIR / ".env", PROJECT_ROOT / ".env", PROJECT_ROOT / "rag" / ".env"):
     if _candidate.is_file():
@@ -80,6 +85,9 @@ class Settings:
 
     # --- 인증 ----------------------------------------------------------
     jwt_secret: str
+    # .env 에 JWT_SECRET 이 없어서 이번 프로세스용으로 임의 생성한 경우 True.
+    # 재시작하면 기존 토큰이 무효가 되므로 시작 로그와 /health 로 알린다.
+    jwt_secret_is_ephemeral: bool
     jwt_algorithm: str
     jwt_expire_minutes: int
 
@@ -111,6 +119,16 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    # 기본 서명키를 코드에 박아 두면 안 된다. 이 리포를 본 사람은 누구나 임의
+    # user_id 의 토큰을 만들 수 있고(get_current_user 는 서명과 exp 를 확인한 뒤
+    # sub 로 유저를 찾을 뿐이다), 그걸로 남의 프로필·분석·즐겨찾기에 접근한다.
+    # .env 에 값이 없으면 프로세스마다 임의 키를 만든다 - 서버를 재시작하면
+    # 기존 토큰이 무효가 되어 다시 로그인해야 하지만 위조는 불가능하다.
+    jwt_secret = _env("JWT_SECRET")
+    jwt_secret_is_ephemeral = not jwt_secret or jwt_secret == _DEV_JWT_SECRET
+    if jwt_secret_is_ephemeral:
+        jwt_secret = secrets.token_urlsafe(48)
+
     return Settings(
         db_host=_env("DB_HOST", "localhost"),
         db_port=_env_int("DB_PORT", 3306),
@@ -129,7 +147,8 @@ def load_settings() -> Settings:
         embed_model=_env("EMBED_MODEL", "bge-m3"),
         chat_model=_env("CHAT_MODEL", "exaone3.5:7.8b"),
         llm_timeout=_env_int("LLM_TIMEOUT", 300),
-        jwt_secret=_env("JWT_SECRET", "skinmatch-dev-only-change-me"),
+        jwt_secret=jwt_secret,
+        jwt_secret_is_ephemeral=jwt_secret_is_ephemeral,
         jwt_algorithm=_env("JWT_ALGORITHM", "HS256"),
         jwt_expire_minutes=_env_int("JWT_EXPIRE_MINUTES", 60 * 24),
         api_host=_env("API_HOST", "127.0.0.1"),

@@ -62,6 +62,9 @@ def patch_login():
 
         profile = result.get("profile") or {}
         state.login(result.get("access_token"), profile)
+        # 서버가 들고 있는 즐겨찾기로 로컬 집합을 맞춘다. 안 맞추면 상세 화면의
+        # 하트가 꺼진 채로 뜨고, 누르면 서버에서는 삭제가 된다(토글이므로).
+        api_client.sync_favorite_ids(state.token)
         self.accept()
 
     login_dialog.LoginDialog._do_login = _do_login
@@ -104,6 +107,7 @@ def patch_signup():
             k: v for k, v in payload.items() if k not in ("login_id", "password", "email")
         }
         state.login(result.get("access_token"), profile)
+        api_client.sync_favorite_ids(state.token)
         self.accept()
 
     login_dialog.LoginDialog._do_signup = _do_signup

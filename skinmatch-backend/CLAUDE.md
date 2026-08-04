@@ -75,7 +75,10 @@ cd ..
 - [x] `CHROMA_HOST` 설정 — 원격 Chroma(`<CHROMA_HOST>:8000`) 연동 완료,
       `CONCERN_TO_TARGET` 매핑 5종 실제 인덱스로 검증됨
 - [x] `exaone3.5:7.8b` — 원격 Ollama(`<OLLAMA_HOST>:11434`)에 존재, 생성 동작 확인
-- [ ] `JWT_SECRET` 을 실제 값으로 교체 (발표 전)
+- [x] `JWT_SECRET` 하드코딩 기본값 제거 — 미설정이면 프로세스마다 임의 키를
+      만든다(위조 불가). 대신 서버를 재시작하면 발급된 토큰이 모두 무효가 되므로,
+      데모처럼 여러 명이 붙는 상황이면 `.env` 에 고정값을 넣어 둘 것.
+      상태는 `/health` 의 `auth.jwt_secret_configured` 로 확인한다.
 - [ ] 데모 직전 `/analysis/explain` 을 한 번 호출해 EXAONE 을 미리 올려 둘 것
       (콜드 스타트 약 43초, 워밍 후 13~22초)
 - [ ] 점수 공식 고도화 — README 가 말하는 유사도 임계값 0.75·고민별 가중치는

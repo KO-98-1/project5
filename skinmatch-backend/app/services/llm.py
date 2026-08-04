@@ -65,7 +65,11 @@ def embed(text: str) -> list[float] | None:
     try:
         body = _post("/api/embed", {"model": settings.embed_model, "input": [text]}, timeout=60)
         vec = body["embeddings"][0]
-    except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError) as e:
+    # JSONDecodeError(ValueError) 와 TypeError 도 잡는다. Ollama 앞에 프록시가
+    # 있거나 응답 모양이 다르면 여기서 터져서 /analysis/explain 이 500 이 됐다 -
+    # 이 모듈은 예외를 밖으로 던지지 않는다는 약속을 깨는 유일한 경로였다.
+    except (urllib.error.URLError, TimeoutError, OSError,
+            KeyError, IndexError, TypeError, ValueError) as e:
         log.warning("임베딩 실패(%s): %s - 근거 검색을 건너뜁니다", settings.embed_model, e)
         return None
 

@@ -157,7 +157,12 @@ class MyInfoScreen(QWidget):
             item = self.favorites_col.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
-        favorites = api_client.get_favorites(state.favorite_ids, token=state.token)
+        # 목록을 받는 김에 로컬 집합도 서버 기준으로 맞춘다 - 상세 화면의 하트가
+        # 서버와 어긋나 있으면 토글이 반대로 동작한다. 서버에서 못 받았으면
+        # (로그아웃 상태·오프라인) 기존 폴백 경로를 그대로 쓴다.
+        favorites = api_client.sync_favorite_ids(state.token)
+        if favorites is None:
+            favorites = api_client.get_favorites(state.favorite_ids, token=state.token)
         if not favorites:
             empty = QLabel("즐겨찾기한 제품이 없어요")
             empty.setObjectName("subLabel")

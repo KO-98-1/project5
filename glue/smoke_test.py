@@ -68,6 +68,8 @@ def main():
         info = health.get(key) or {}
         state = "연결됨" if info.get("ok") else "없음 (기능 축소로 동작)"
         print(f"  · {label}: {state}  ({info.get('target', '')})")
+    if (health.get("auth") or {}).get("jwt_secret_configured") is False:
+        print("  · JWT_SECRET 미설정 - 서버 재시작 시 로그인이 풀립니다 (.env 에 고정 권장)")
 
     print("\n[2] 카테고리")
     categories = api_client.get_categories()
@@ -129,29 +131,41 @@ def main():
         if not token:
             skip("매칭 점수", "토큰 없음")
             skip("LLM 설명", "토큰 없음")
+        elif product_id is None:
+            # 이걸 걸러 내지 않으면 /api/products/None/analysis 로 요청이 나가고,
+            # 404 폴백 dict 에 필수 키가 다 들어 있어서 통과로 찍힌다.
+            skip("매칭 점수", "확인할 제품이 없음")
+            skip("LLM 설명", "확인할 제품이 없음")
         else:
             profile = result.get("profile") or {}
             print(f"     프로필: {profile.get('skin_type')} / 고민 {profile.get('concerns')}")
 
             analysis = api_client.get_analysis(product_id, token=token)
-            required = {"score", "concern_summary", "positive_ingredients",
-                        "caution_ingredients", "caution_note"}
-            check("화면이 읽는 키 전부 존재", required <= set(analysis), str(sorted(analysis)))
-            check("score 가 0~100", 0 <= analysis.get("score", -1) <= 100,
-                  str(analysis.get("score")))
-            print(f"     {product_id}: {analysis.get('score')}점, "
-                  f"긍정 {len(analysis.get('positive_ingredients', []))}종, "
-                  f"주의 {len(analysis.get('caution_ingredients', []))}종")
-            if not profile.get("concerns"):
-                print("     (피부 고민이 비어 있어 점수가 0으로 나옵니다 - 내 정보에서 저장하세요)")
+            # available=False 면 서버가 준 결과가 아니라 클라이언트가 만든 폴백이다
+            # (core/api_client._unavailable_analysis). 폴백에도 필수 키가 전부
+            # 있어서, 이 확인이 없으면 401/404 가 '전부 통과' 로 보고됐다.
+            if analysis.get("available") is False:
+                check("매칭 점수 조회", False, analysis.get("caution_note", ""))
+                skip("LLM 설명", "점수 조회 실패")
+            else:
+                required = {"score", "concern_summary", "positive_ingredients",
+                            "caution_ingredients", "caution_note"}
+                check("화면이 읽는 키 전부 존재", required <= set(analysis), str(sorted(analysis)))
+                check("score 가 0~100", 0 <= analysis.get("score", -1) <= 100,
+                      str(analysis.get("score")))
+                print(f"     {product_id}: {analysis.get('score')}점, "
+                      f"긍정 {len(analysis.get('positive_ingredients', []))}종, "
+                      f"주의 {len(analysis.get('caution_ingredients', []))}종")
+                if not profile.get("concerns"):
+                    print("     (피부 고민이 비어 있어 점수가 0으로 나옵니다 - 내 정보에서 저장하세요)")
 
-            print("\n     LLM 설명 요청 중… 수 초 걸립니다")
-            explanation = api_client.get_explanation(product_id, token=token)
-            check("설명 응답", bool(explanation))
-            if explanation:
-                check("reason_text 채워짐", bool(explanation.get("reason_text")))
-                check("disclaimer 포함", bool(explanation.get("disclaimer")))
-                print(f"     이유: {(explanation.get('reason_text') or '')[:70]}…")
+                print("\n     LLM 설명 요청 중… 수 초 걸립니다")
+                explanation = api_client.get_explanation(product_id, token=token)
+                check("설명 응답", bool(explanation))
+                if explanation:
+                    check("reason_text 채워짐", bool(explanation.get("reason_text")))
+                    check("disclaimer 포함", bool(explanation.get("disclaimer")))
+                    print(f"     이유: {(explanation.get('reason_text') or '')[:70]}…")
 
     print()
     if FAILED:

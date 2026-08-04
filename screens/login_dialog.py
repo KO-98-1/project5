@@ -126,11 +126,19 @@ class LoginDialog(QDialog):
         return vals[0] if vals else None
 
     def _do_login(self):
+        # api_client.login() 은 실패해도 dict 를 돌려주므로(success=False) 반드시
+        # success 를 봐야 한다. 예전에는 `if not result:` 만 봤는데 그 조건이
+        # 절대 참이 되지 않아서, 서버가 401 을 줘도 token=None 인 채로
+        # logged_in=True 가 됐다(= 틀린 비밀번호로 로그인 통과).
         result = api_client.login(self.login_email.text(), self.login_password.text())
-        if not result:
-            print("[login] 서버 응답 없음 → 데모용 임시 로그인 처리")
-            result = {"access_token": "mock-token", "success": True}
-        state.login(result.get("access_token"), state.profile)
+        if not result or not result.get("success"):
+            print(f"[login] 로그인 실패: {(result or {}).get('error', '')}")
+            self.login_password.clear()
+            self.login_password.setFocus()
+            return
+        # 서버가 함께 보내 준 실제 프로필을 쓴다 - 매칭 점수가 내 고민 기준으로 나온다.
+        state.login(result.get("access_token"), result.get("profile") or state.profile)
+        api_client.sync_favorite_ids(state.token)
         self.accept()
 
     def _do_signup(self):
@@ -144,10 +152,14 @@ class LoginDialog(QDialog):
             "concerns": self._checked_texts(self.concern_buttons),
             "external_factors": self._checked_texts(self.external_buttons),
         }
+        # 가입이 거절돼도(아이디 중복 등) 통과시키면 안 된다. 예전에는 응답을
+        # 무시하고 state.login("mock-token", ...) 을 해서, 가입된 것처럼 보이지만
+        # 토큰이 가짜라 이후 점수 조회가 전부 401 로 실패했다.
         result = api_client.register(payload)
-        if not result:
-            print("[signup] 서버 응답 없음 → 데모용 임시 가입 처리")
-            result = {"success": True}
+        if not result or not result.get("success"):
+            print(f"[signup] 회원가입 실패: {(result or {}).get('error', '')}")
+            return
         profile_fields = {k: v for k, v in payload.items() if k not in ("login_id", "password", "email")}
-        state.login("mock-token", profile_fields)
+        state.login(result.get("access_token"), result.get("profile") or profile_fields)
+        api_client.sync_favorite_ids(state.token)
         self.accept()

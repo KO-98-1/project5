@@ -37,7 +37,7 @@ def print_server_status():
     health = api_client.server_health()
     if not health:
         print("[app] 서버에 접속할 수 없습니다 - mock 데이터로 화면만 확인합니다.")
-        print(f"[app] 서버를 띄우려면: cd skinmatch-backend && python main.py")
+        print("[app] 서버를 띄우려면: cd skinmatch-backend && python main.py")
         return
 
     for key, label in (("database", "MySQL "), ("chroma", "Chroma"), ("ollama", "Ollama")):

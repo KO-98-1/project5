@@ -137,12 +137,31 @@ class ProductDetailScreen(QWidget):
         return row
 
     def _on_heart_toggled(self, checked):
+        """서버 응답이 최종 상태다.
+
+        예전에는 로컬 favorite_ids 를 먼저 고치고 응답을 버렸다. 서버 쪽은
+        토글(있으면 삭제, 없으면 추가)인데 로컬 집합이 서버와 어긋나 있으면
+        (로그인 직후엔 항상 비어 있다) 하트를 켜는 동작이 DB에서는 삭제가 되어
+        영구히 반대로 움직였다.
+        """
         pid = state.current_product_id
-        if checked:
+        result = api_client.toggle_favorite(pid, token=state.token)
+        if not result:
+            # 요청이 실패했으면 버튼을 원래대로 되돌린다.
+            self._set_heart(not checked)
+            return
+        is_fav = bool(result.get("is_favorited"))
+        if is_fav:
             state.favorite_ids.add(pid)
         else:
             state.favorite_ids.discard(pid)
-        api_client.toggle_favorite(pid, token=state.token)
+        self._set_heart(is_fav)
+
+    def _set_heart(self, checked):
+        """시그널 재진입 없이 하트 상태만 바꾼다."""
+        self.heart_btn.blockSignals(True)
+        self.heart_btn.setChecked(checked)
+        self.heart_btn.blockSignals(False)
 
     def set_product(self, product_id):
         state.current_product_id = product_id
@@ -156,9 +175,7 @@ class ProductDetailScreen(QWidget):
         self.price_label.setText(f"{product['price']:,}원")
         self.all_ing_label.setText(", ".join(product["ingredients"]))
 
-        self.heart_btn.blockSignals(True)
-        self.heart_btn.setChecked(product_id in state.favorite_ids)
-        self.heart_btn.blockSignals(False)
+        self._set_heart(product_id in state.favorite_ids)
 
         while self.ingredient_col.count():
             item = self.ingredient_col.takeAt(0)

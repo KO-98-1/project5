@@ -80,6 +80,19 @@ def get_client():
         return _client
 
 
+def reset() -> None:
+    """다음 호출에서 접속을 다시 시도하게 만든다.
+
+    _state 가 프로세스 전역에 캐시되기 때문에, 한 번 disabled 가 되면 나중에
+    Chroma 를 켜도 영원히 '없음' 으로 남았다. /health 가 '띄운 뒤에 켠 경우를
+    확인하는 용도' 라고 적혀 있는데 Chroma 에는 그게 성립하지 않았다.
+    """
+    global _client, _state
+    with _lock:
+        _client = None
+        _state = "unknown"
+
+
 def available() -> bool:
     return get_client() is not None
 
@@ -131,13 +144,19 @@ def search_qa(query_embedding: list[float], concerns: list[str], n_results: int 
     return [d for d in documents[0] if d]
 
 
-def stats() -> dict:
-    """/health 용 컬렉션 현황. 못 읽으면 빈 dict."""
+def stats() -> dict | None:
+    """/health 용 컬렉션 현황.
+
+    실패하면 None, 성공하면 dict 다(컬렉션이 없으면 빈 dict). 예전에는 실패와
+    '접속은 되는데 컬렉션이 0개' 를 똑같이 {} 로 돌려줬다. 그래서 접속 후에
+    Chroma 가 죽어도 available() 은 _client 가 None 이 아니라는 이유로 계속
+    ok=true 를 보고했다 - 실제로 검색이 안 되는데 상태는 정상으로 보였다.
+    """
     client = get_client()
     if client is None:
-        return {}
+        return None
     try:
         return {c.name: c.count() for c in client.list_collections()}
     except Exception as e:
         log.warning("Chroma 현황 조회 실패: %s", e)
-        return {}
+        return None

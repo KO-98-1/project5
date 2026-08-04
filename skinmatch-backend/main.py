@@ -34,14 +34,18 @@ logging.basicConfig(
 log = logging.getLogger("skinmatch")
 
 
-def _probe() -> dict:
+def _probe(recheck: bool = False) -> dict:
     """세 의존성의 상태를 한 번에 확인한다. 여기서 죽지는 않는다.
 
     MySQL 만 필수다. Chroma·Ollama 가 없으면 기능이 줄어든 채로(점수는 나오고
     자연어 설명은 DB 원문 폴백) 계속 서비스한다 - 데모 중에 Ollama 가 꺼져도
     화면이 비지 않아야 하기 때문이다.
+
+    recheck=True 면 Chroma 접속을 처음부터 다시 시도한다. Chroma 클라이언트는
+    프로세스당 한 번만 만들고 결과를 캐시하므로, 서버를 띄운 뒤에 Chroma 를
+    켠 경우에는 이 플래그가 없으면 계속 '없음' 으로 나온다(/health 용).
     """
-    report = {"database": {}, "chroma": {}, "ollama": {}}
+    report = {"database": {}, "chroma": {}, "ollama": {}, "auth": {}}
 
     try:
         with engine.connect() as conn:
@@ -55,10 +59,15 @@ def _probe() -> dict:
     except Exception as e:
         report["database"] = {"ok": False, "target": settings.db_summary, "error": str(e)}
 
+    if recheck:
+        vectorstore.reset()
+    # ok 판정을 stats() 성공 여부로 한다. 클라이언트 객체가 살아 있는지만 보면
+    # 접속 후에 Chroma 가 죽어도 계속 정상으로 보고한다(vectorstore.stats 주석).
+    collections = vectorstore.stats()
     report["chroma"] = {
-        "ok": vectorstore.available(),
+        "ok": collections is not None,
         "target": settings.chroma_summary,
-        "collections": vectorstore.stats(),
+        "collections": collections or {},
     }
 
     ollama_ok = llm.available()
@@ -75,6 +84,9 @@ def _probe() -> dict:
         "chat_model_present": any(m.split(":")[0] == settings.chat_model.split(":")[0]
                                   for m in models),
     }
+
+    # 서명키가 이번 프로세스용 임의값인지. 비밀 자체는 절대 내보내지 않는다.
+    report["auth"] = {"jwt_secret_configured": not settings.jwt_secret_is_ephemeral}
     return report
 
 
@@ -110,6 +122,11 @@ async def lifespan(app: FastAPI):
     else:
         log.warning("Ollama  없음 %s - 자연어 설명이 DB 원문으로 나옵니다", ollama["target"])
 
+    if not report["auth"]["jwt_secret_configured"]:
+        log.warning("JWT     .env 에 JWT_SECRET 이 없어 이번 프로세스용 임의 키를 만들었습니다")
+        log.warning("        서버를 재시작하면 발급된 토큰이 모두 무효가 됩니다(다시 로그인 필요).")
+        log.warning("        고정하려면: python3 -c \"import secrets; print(secrets.token_urlsafe(48))\"")
+
     app.state.startup_report = report
     yield
     log.info("SkinMatch API 종료")
@@ -127,10 +144,15 @@ app = FastAPI(
 
 # 데스크톱 클라이언트라 브라우저 출처 제약이 없고, 사내망 데모용이라 전부 허용한다.
 # 외부에 노출할 일이 생기면 allow_origins 를 좁힐 것.
+#
+# allow_credentials 는 False 다. 인증은 Authorization: Bearer 헤더로만 하고
+# 쿠키를 쓰지 않으므로 필요가 없는데, allow_origins=["*"] 와 같이 쓰면 CORS
+# 규격상 무효한 조합이라(브라우저가 응답을 거부한다) 나중에 웹 클라이언트를
+# 붙일 때 원인 찾기 어려운 실패가 된다.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -156,9 +178,10 @@ def read_root():
 def health():
     """MySQL·Chroma·Ollama 를 지금 다시 찔러 보고 결과를 돌려준다.
 
-    시작 로그를 놓쳤거나, 서버를 띄운 뒤에 Ollama 를 켠 경우를 확인하는 용도다.
+    시작 로그를 놓쳤거나, 서버를 띄운 뒤에 Ollama 나 Chroma 를 켠 경우를 확인하는
+    용도다. Chroma 는 접속 결과가 캐시되므로 여기서만 재접속을 시도한다.
     """
-    report = _probe()
+    report = _probe(recheck=True)
     return {"ok": bool(report["database"].get("ok")), **report}
 
 

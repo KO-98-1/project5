@@ -69,7 +69,13 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 CHROMA_HOST = os.environ.get("CHROMA_HOST", "").strip()
 CHROMA_PORT = int(os.environ.get("CHROMA_PORT", "8000"))
-CHROMA_PATH = os.environ.get("CHROMA_PATH", os.path.join(SCRIPT_DIR, "chroma_db"))
+# 기본값은 리포 **루트**의 chroma_db/ 다. 예전 기본값은 SCRIPT_DIR/chroma_db
+# (= cromadb3/chroma_db)여서, docstring 이 말하는 "이 폴더 옆의 chroma_db/" 나
+# skinmatch-backend/app/config.py 의 기본값(<repo root>/chroma_db)과 어긋나 있었다.
+# 사본을 제자리에 둬도 로컬 모드가 "로컬 chroma_db 가 없습니다" 로 죽었다.
+# .env 에 `CHROMA_PATH=` 만 적혀 있는 경우(빈 문자열)도 기본값으로 떨어지게 `or` 로 받는다.
+CHROMA_PATH = os.environ.get("CHROMA_PATH") or os.path.join(
+    os.path.dirname(SCRIPT_DIR), "chroma_db")
 
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "bge-m3")

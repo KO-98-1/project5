@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app import catalog
 from app.database import get_db
@@ -59,7 +59,10 @@ def get_products(
     25건이라 한 번에 다 내려주는 편이 안전하다. total 을 같이 주므로 잘렸는지
     호출부에서 확인할 수 있다.
     """
-    query = db.query(Product)
+    # product_summary() 가 제품마다 product.category.name 을 읽는다. 미리 조인해
+    # 두지 않으면 25개 제품에 26번 쿼리가 나간다(다대일이라 행이 늘지 않으므로
+    # limit/offset 과 같이 써도 안전하다).
+    query = db.query(Product).options(joinedload(Product.category))
 
     if category:
         value = category.strip()

@@ -16,7 +16,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app import catalog
 from app.auth import get_current_user
@@ -145,6 +145,9 @@ def get_favorites(db: Session = Depends(get_db), user: User = Depends(get_curren
     """
     favorites = (
         db.query(Favorite)
+        # 즐겨찾기마다 f.product 와 product.category 를 읽으므로 미리 조인한다
+        # (안 하면 즐겨찾기 N개에 2N+1 쿼리가 나간다).
+        .options(joinedload(Favorite.product).joinedload(Product.category))
         .filter(Favorite.user_id == user.user_id)
         .order_by(Favorite.created_at.desc())
         .all()
